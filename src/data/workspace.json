@@ -1,0 +1,282 @@
+{
+  "repositories": [
+    {
+      "id": "repo-compass",
+      "name": "compass-web",
+      "team": "Product Platform",
+      "stack": ["React", "TypeScript", "GraphQL", "Postgres"],
+      "health": 91,
+      "openTasks": 8,
+      "defaultBranch": "main",
+      "recentSignal": "Checkout settings route has repeated flaky visual diffs."
+    },
+    {
+      "id": "repo-ledger",
+      "name": "ledger-api",
+      "team": "Core Services",
+      "stack": ["Node", "Fastify", "Prisma", "Redis"],
+      "health": 84,
+      "openTasks": 13,
+      "defaultBranch": "main",
+      "recentSignal": "Webhook retries are generating duplicate queue entries in staging."
+    },
+    {
+      "id": "repo-mobile",
+      "name": "fieldkit-mobile",
+      "team": "Mobile Experience",
+      "stack": ["React Native", "Expo", "SQLite"],
+      "health": 78,
+      "openTasks": 5,
+      "defaultBranch": "trunk",
+      "recentSignal": "Offline sync tests need fixture updates before the beta cut."
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task-routes",
+      "title": "Stabilize settings route visual state",
+      "repoId": "repo-compass",
+      "priority": "High",
+      "stage": "Running",
+      "owner": "Nia Chen",
+      "branch": "agent/settings-route-state",
+      "estimateHours": 5,
+      "acceptance": [
+        "Reproduce the failed visual state with a synthetic fixture",
+        "Add deterministic loading and empty states",
+        "Run unit and mocked visual validation"
+      ],
+      "filesTouched": ["src/routes/settings.tsx", "src/fixtures/settings-state.ts", "tests/settings-route.test.tsx"],
+      "risk": "Moderate UI regression risk because settings has shared layout state."
+    },
+    {
+      "id": "task-webhooks",
+      "title": "Deduplicate webhook retry queue entries",
+      "repoId": "repo-ledger",
+      "priority": "Critical",
+      "stage": "Planning",
+      "owner": "Mateo Ortiz",
+      "branch": "agent/webhook-idempotency",
+      "estimateHours": 8,
+      "acceptance": [
+        "Model idempotency key behavior for retry batches",
+        "Add queue insertion guard with synthetic migration notes",
+        "Document replay-safe test cases"
+      ],
+      "filesTouched": ["src/webhooks/retryQueue.ts", "src/db/migrations/2026_retry_keys.ts", "tests/webhooks/retries.test.ts"],
+      "risk": "High data-integrity risk; requires human review before merge."
+    },
+    {
+      "id": "task-offline",
+      "title": "Refresh offline sync fixtures",
+      "repoId": "repo-mobile",
+      "priority": "Medium",
+      "stage": "Review",
+      "owner": "Priya Raman",
+      "branch": "agent/offline-fixture-refresh",
+      "estimateHours": 3,
+      "acceptance": [
+        "Replace stale fixture timestamps with deterministic values",
+        "Show conflict-resolution preview in the mocked sync screen",
+        "Attach a reviewer checklist for beta readiness"
+      ],
+      "filesTouched": ["app/sync/offlineQueue.ts", "app/sync/__fixtures__/offline.json", "app/sync/offlineQueue.test.ts"],
+      "risk": "Low production risk; test coverage is isolated to mock data."
+    },
+    {
+      "id": "task-accessibility",
+      "title": "Add keyboard coverage for command palette",
+      "repoId": "repo-compass",
+      "priority": "Medium",
+      "stage": "Handoff",
+      "owner": "Jordan Lee",
+      "branch": "agent/command-palette-a11y",
+      "estimateHours": 4,
+      "acceptance": [
+        "Support arrow-key cycling across grouped commands",
+        "Add focus restoration after command execution",
+        "Include screen-reader copy in the handoff summary"
+      ],
+      "filesTouched": ["src/components/CommandPalette.tsx", "src/components/CommandPalette.css", "tests/command-palette.test.tsx"],
+      "risk": "Moderate UX risk; needs design-system reviewer signoff."
+    }
+  ],
+  "agentRuns": [
+    {
+      "id": "run-routes",
+      "taskId": "task-routes",
+      "agent": "Workspace Agent 03",
+      "status": "Coding",
+      "progress": 62,
+      "summary": "Built a deterministic route fixture and is narrowing a shared loading-state race.",
+      "events": [
+        "Cloned repo-compass into an isolated mock workspace",
+        "Read route map, settings loader, and fixture boundary",
+        "Drafted plan with two UI states and one regression test",
+        "Generated patch for stable empty-state rendering",
+        "Running mocked component tests against deterministic fixtures"
+      ]
+    },
+    {
+      "id": "run-webhooks",
+      "taskId": "task-webhooks",
+      "agent": "Workspace Agent 11",
+      "status": "Planning",
+      "progress": 28,
+      "summary": "Comparing retry queue call sites before proposing the idempotency boundary.",
+      "events": [
+        "Indexed retry queue module and synthetic queue schema",
+        "Mapped replay path from webhook receiver to worker",
+        "Flagged migration as review-gated",
+        "Waiting for reviewer preference on key TTL"
+      ]
+    },
+    {
+      "id": "run-offline",
+      "taskId": "task-offline",
+      "agent": "Workspace Agent 07",
+      "status": "Review-ready",
+      "progress": 100,
+      "summary": "Fixture refresh is ready with deterministic timestamps and a mocked conflict preview.",
+      "events": [
+        "Regenerated offline sync fixture set",
+        "Added conflict preview copy for the mock screen",
+        "Updated isolated sync tests",
+        "Posted review checklist for beta-readiness pass"
+      ]
+    }
+  ],
+  "reviewItems": [
+    {
+      "id": "review-routes-1",
+      "taskId": "task-routes",
+      "label": "Synthetic fixture covers loading, empty, and populated states",
+      "status": "Pass",
+      "detail": "The generated test data avoids production data and pins timestamps."
+    },
+    {
+      "id": "review-routes-2",
+      "taskId": "task-routes",
+      "label": "Shared route state is not mutated during render",
+      "status": "Pending",
+      "detail": "Agent is still tracing a layout-level state update."
+    },
+    {
+      "id": "review-webhooks-1",
+      "taskId": "task-webhooks",
+      "label": "Idempotency key has an owner-approved retention policy",
+      "status": "Needs attention",
+      "detail": "Human reviewer must decide whether dedupe keys expire after 24 or 72 hours."
+    },
+    {
+      "id": "review-offline-1",
+      "taskId": "task-offline",
+      "label": "Beta sync fixture does not contain customer or device data",
+      "status": "Pass",
+      "detail": "All records are generated names, stable IDs, and mock timestamps."
+    },
+    {
+      "id": "review-accessibility-1",
+      "taskId": "task-accessibility",
+      "label": "Keyboard traversal documented for handoff",
+      "status": "Pass",
+      "detail": "Reviewer notes include tab order, arrow key behavior, and Escape handling."
+    }
+  ],
+  "files": [
+    {
+      "path": "src/routes/settings.tsx",
+      "purpose": "Deterministic settings route states",
+      "diffStat": "+42 -18",
+      "owner": "Workspace Agent 03"
+    },
+    {
+      "path": "src/webhooks/retryQueue.ts",
+      "purpose": "Retry queue idempotency guard",
+      "diffStat": "+67 -21",
+      "owner": "Workspace Agent 11"
+    },
+    {
+      "path": "app/sync/__fixtures__/offline.json",
+      "purpose": "Synthetic offline sync fixtures",
+      "diffStat": "+118 -92",
+      "owner": "Workspace Agent 07"
+    },
+    {
+      "path": "tests/command-palette.test.tsx",
+      "purpose": "Keyboard traversal coverage",
+      "diffStat": "+76 -4",
+      "owner": "Workspace Agent 05"
+    }
+  ],
+  "handoffs": [
+    {
+      "id": "handoff-offline",
+      "taskId": "task-offline",
+      "recipient": "Mobile beta reviewer",
+      "channel": "Mock issue comment",
+      "note": "Agent refreshed deterministic sync fixtures and attached expected conflict-preview screenshots generated from mock records.",
+      "nextStep": "Reviewer verifies beta checklist and approves fixture-only pull request."
+    },
+    {
+      "id": "handoff-accessibility",
+      "taskId": "task-accessibility",
+      "recipient": "Design systems owner",
+      "channel": "Mock pull request summary",
+      "note": "Keyboard flow is implemented with grouped command traversal, focus restoration, and screen-reader copy.",
+      "nextStep": "Owner checks command naming consistency before merge."
+    }
+  ],
+  "integrations": [
+    {
+      "id": "mock-git",
+      "name": "Git Provider",
+      "type": "Repository metadata",
+      "status": "Read-only mock",
+      "lastSync": "12 min ago"
+    },
+    {
+      "id": "mock-ci",
+      "name": "CI Runner",
+      "type": "Build and test status",
+      "status": "Mock connected",
+      "lastSync": "4 min ago"
+    },
+    {
+      "id": "mock-chat",
+      "name": "Team Chat",
+      "type": "Handoff notifications",
+      "status": "Mock connected",
+      "lastSync": "23 min ago"
+    },
+    {
+      "id": "mock-tracker",
+      "name": "Issue Tracker",
+      "type": "Task intake",
+      "status": "Needs token",
+      "lastSync": "Not connected"
+    }
+  ],
+  "metrics": [
+    {
+      "label": "Tasks in motion",
+      "value": "4",
+      "detail": "Across planning, agent execution, review, and handoff."
+    },
+    {
+      "label": "Mock test pass rate",
+      "value": "87%",
+      "detail": "Synthetic validation across current agent branches."
+    },
+    {
+      "label": "Review blockers",
+      "value": "2",
+      "detail": "One idempotency policy choice and one shared UI state trace."
+    },
+    {
+      "label": "Mean handoff lag",
+      "value": "38m",
+      "detail": "From review-ready event to human reviewer acknowledgement."
+    }
+  ]
+}
